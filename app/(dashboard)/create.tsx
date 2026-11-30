@@ -5,13 +5,11 @@ import { COLORS, styles } from '../../components/Styles';
 import { 
     CATEGORY, Category, 
     DIFFICULTY, Difficulty, 
-    Exercise, 
-    DAYS, Day,
-    PlanExercise,
-    NewExercise
+    DAYS,
+    DraftPlanExercise
 } from '../../utils/constants';
 
-import { createPlan, createPlanExercises, getAuthUser } from '../../utils/functions';
+import { createPlanWithExercises, getEquipments, getExercises } from '../../utils/functions';
 
 import { Dropdown } from 'react-native-element-dropdown';
 import { supabase } from '../../database/supabase';
@@ -24,18 +22,24 @@ const create = () => {
     const [category, setCategory] = useState<Category>('General Fitness')
     const [isPublic, setIsPublic] = useState(true)
 
-    const [exercises, setExercises] = useState<{ label: string, value: string }[]>([])
-    const [exerciseList, setExerciseList] = useState<NewExercise[]>([])
+    const [exerciseList, setExerciseList] = useState<DraftPlanExercise[]>([])
 
-    const [exerciseId, setExerciseId] = useState('')
+    const [exercises, setExercises] = useState<{ label: string, value: string }[]>([])
+    const [equipments, setEquipments] = useState<{ label: string, value: string }[]>([])
+
     const [exerciseName, setExerciseName] = useState('')
+    const [equipmentName, setEquipmentName] = useState('')
+
+    const [exerciseId, setExerciseId] = useState<number | null>(null)
+    const [equipmentId, setEquipmentId] = useState<number | null>(null)
+
     const [sets, setSets] = useState('');
     const [reps, setReps] = useState('');
     const [rest, setRest] = useState('60')
-    const [day, setDay] = useState<Day>()
-    const [dayOption, setDayOption] = useState('')
+    const [dayOfWeek, setDayOfWeek] = useState<number | null>(null)
 
     const [message, setMessage] = useState('')
+    const [isSaving, setIsSaving] = useState(false)
 
     const categoryOption = CATEGORY.map(c => ({ label: c, value: c }))
     const difficultyOption = DIFFICULTY.map(d => ({ label: d, value: d }))
@@ -43,52 +47,73 @@ const create = () => {
 
     useEffect(() => {
         const init = async () => {
-            const { data, error } = await supabase
-                .from('exercises')
-                .select('*')
+            const { data: getExerciseData, error: getExercisesError } = await getExercises()
+            const { data: getEquipmentData, error: getEquipmentError } = await getEquipments()
             
                 
-            if (data) {
-                setExercises(data.map(d => ({ label: d.name, value: d.id })))
+            if (getExerciseData) {
+                setExercises(getExerciseData.map(d => ({ label: d.name, value: d.id })))
+            }
+
+            if (getEquipmentData) {
+                setEquipments(getEquipmentData.map(d => ({ label: d.name, value: d.id })))
             }
         }
 
         init()
     }, [])
 
-    const handleAddExercise = async () => {
-        if (!exerciseName || !sets || !reps || !rest || !day) return
-        setExerciseList((prev) => [
-            ...prev,
-            {
-
-                id: exerciseId,
-                name: exerciseName,
-                sets: Number.parseInt(sets),
-                reps: Number.parseInt(reps),
-                rest: Number.parseInt(rest),
-                day: Number.parseInt(day)
-            }
-        ])
-    }
-    const handleSaveRoutine = async () => {
-        const { userId } = await getAuthUser()
-
-        const { error: createPlanError } = await createPlan({ 
-            title, 
-            creator_id: userId,
-            duration_weeks: Number.parseInt(durationWeeks), 
-            difficulty, 
-            category, 
-            is_public: isPublic,
-        })
-
-        if (createPlanError) {
-            setMessage(createPlanError.message)
+    const handleAddExercise = () => {
+        if (exerciseId === null || dayOfWeek === null || equipmentId == null || !sets || !reps || !rest) {
+            setMessage('Choose an exercise and a day, then fill in sets, reps and rest.')
             return
         }
 
-        // const { error: createPlanExerciseError } = await createPlanExercises(exerciseList)
+        setMessage('')
+        setExerciseList((prev) => [
+            ...prev,
+            {
+                exercise_id: exerciseId,
+                equipment_id: equipmentId,
+                name: exerciseName,
+                equipment: equipmentName,
+                day_of_week: dayOfWeek,
+                sets: Number.parseInt(sets),
+                reps: Number.parseInt(reps),
+                rest: Number.parseInt(rest),
+            }
+        ])
+    }
+
+    const handleSaveRoutine = async () => {
+        if (isSaving) return
+
+        setIsSaving(true)
+        setMessage('')
+
+        const { error } = await createPlanWithExercises(
+            {
+                title,
+                duration_weeks: Number.parseInt(durationWeeks),
+                difficulty,
+                category,
+                is_public: isPublic,
+            },
+            exerciseList
+        )
+
+        setIsSaving(false)
+
+        console.log(exerciseList)
+
+        if (error) {
+            setMessage(error.message)
+            return
+        }
+
+        setTitle('')
+        setExerciseList([])
+        setMessage('Workout plan saved.')
     }
 
     return (
@@ -129,7 +154,7 @@ const create = () => {
                 onFocus={() => setIsFocus(true)}
                 onBlur={() => setIsFocus(false)}
                 onChange={item => {
-                    setCategory(item);
+                    setCategory(item.value);
                     setIsFocus(false);
                 }}
             />
@@ -148,7 +173,7 @@ const create = () => {
                 onFocus={() => setIsFocus(true)}
                 onBlur={() => setIsFocus(false)}
                 onChange={item => {
-                    setDifficulty(item);
+                    setDifficulty(item.value);
                     setIsFocus(false);
                 }}
             />
@@ -205,18 +230,36 @@ const create = () => {
                     style={styles.input}
                     selectedTextStyle={{ color: COLORS.text }}
                     placeholderStyle={{ color: COLORS.textMuted }}
+                    data={equipments}
+                    maxHeight={300}
+                    labelField="label"
+                    valueField="value"
+                    placeholder={!isFocus ? 'Equipment' : '...'}
+                    searchPlaceholder="Search..."
+                    value={equipmentId}
+                    onFocus={() => setIsFocus(true)}
+                    onBlur={() => setIsFocus(false)}
+                    onChange={item => {
+                        setEquipmentId(item.value)
+                        setEquipmentName(item.label)
+                        setIsFocus(false);
+                    }}
+                />
+                <Dropdown 
+                    style={styles.input}
+                    selectedTextStyle={{ color: COLORS.text }}
+                    placeholderStyle={{ color: COLORS.textMuted }}
                     data={daysOption}
                     maxHeight={300}
                     labelField="label"
                     valueField="value"
                     placeholder={!isFocus ? 'Day' : '...'}
                     searchPlaceholder="Search..."
-                    value={dayOption}
+                    value={dayOfWeek}
                     onFocus={() => setIsFocus(true)}
                     onBlur={() => setIsFocus(false)}
                     onChange={item => {
-                        setDay(item.label);
-                        setDayOption(item)
+                        setDayOfWeek(item.value);
                         setIsFocus(false);
                     }}
                 />
@@ -263,21 +306,21 @@ const create = () => {
                             {idx + 1}. {ex.name}
                         </Text>
                         <View style={styles.metaRow}>
-                            <Ionicons name='barbell' size={14} color={COLORS.textMuted} />
+                            <Ionicons name='time' size={14} color={COLORS.textMuted} />
                             <Text style={styles.metaText}>
-                                {ex.sets} sets x {ex.reps} reps
+                                {ex.sets} sets x {ex.reps} reps • {ex.rest}s rest
                             </Text>
                         </View>
                         <View style={styles.metaRow}>
-                            <Ionicons name='timer' size={14} color={COLORS.textMuted} />
+                            <Ionicons name='barbell' size={14} color={COLORS.textMuted} />
                             <Text style={styles.metaText}>
-                                {ex.rest}s rest
+                                {ex.equipment}
                             </Text>
                         </View>
                         <View style={styles.metaRow}>
                             <Ionicons name='calendar' size={14} color={COLORS.textMuted} />
                             <Text style={styles.metaText}>
-                                Every {ex.day}
+                                Every {DAYS[ex.day_of_week - 1]}
                             </Text>
                         </View>
                     </View>
@@ -287,10 +330,15 @@ const create = () => {
                 </View>
             ))}
 
-            <Pressable style={[styles.primaryButton, { marginTop: 8 }]} onPress={handleSaveRoutine}>
+            <Pressable
+                style={[styles.primaryButton, { marginTop: 8 }, isSaving && { opacity: 0.6 }]}
+                onPress={handleSaveRoutine}
+                disabled={isSaving}
+            >
                 <Ionicons name="checkmark-done" size={20} color="#fff" />
-                <Text style={styles.primaryButtonText}>Save Workout Plan</Text>
+                <Text style={styles.primaryButtonText}>{isSaving ? 'Saving...' : 'Save Workout Plan'}</Text>
             </Pressable>
+            {!!message && <Text style={{ color: COLORS.textMuted, marginTop: 8 }}>{message}</Text>}
             </ScrollView>
     )
 }
