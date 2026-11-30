@@ -6,8 +6,13 @@ import {
     CATEGORY, Category, 
     DIFFICULTY, Difficulty, 
     Exercise, 
-    DAYS, Day 
+    DAYS, Day,
+    PlanExercise,
+    NewExercise
 } from '../../utils/constants';
+
+import { createPlan, createPlanExercises, getAuthUser } from '../../utils/functions';
+
 import { Dropdown } from 'react-native-element-dropdown';
 import { supabase } from '../../database/supabase';
 
@@ -20,7 +25,7 @@ const create = () => {
     const [isPublic, setIsPublic] = useState(true)
 
     const [exercises, setExercises] = useState<{ label: string, value: string }[]>([])
-    const [exerciseList, setExerciseList] = useState<Exercise[]>([])
+    const [exerciseList, setExerciseList] = useState<NewExercise[]>([])
 
     const [exerciseId, setExerciseId] = useState('')
     const [exerciseName, setExerciseName] = useState('')
@@ -29,6 +34,8 @@ const create = () => {
     const [rest, setRest] = useState('60')
     const [day, setDay] = useState<Day>()
     const [dayOption, setDayOption] = useState('')
+
+    const [message, setMessage] = useState('')
 
     const categoryOption = CATEGORY.map(c => ({ label: c, value: c }))
     const difficultyOption = DIFFICULTY.map(d => ({ label: d, value: d }))
@@ -54,16 +61,35 @@ const create = () => {
         setExerciseList((prev) => [
             ...prev,
             {
+
                 id: exerciseId,
                 name: exerciseName,
-                sets,
-                reps,
-                rest,
-                day
+                sets: Number.parseInt(sets),
+                reps: Number.parseInt(reps),
+                rest: Number.parseInt(rest),
+                day: Number.parseInt(day)
             }
         ])
     }
-    const handleSaveRoutine = () => {}
+    const handleSaveRoutine = async () => {
+        const { userId } = await getAuthUser()
+
+        const { error: createPlanError } = await createPlan({ 
+            title, 
+            creator_id: userId,
+            duration_weeks: Number.parseInt(durationWeeks), 
+            difficulty, 
+            category, 
+            is_public: isPublic,
+        })
+
+        if (createPlanError) {
+            setMessage(createPlanError.message)
+            return
+        }
+
+        // const { error: createPlanExerciseError } = await createPlanExercises(exerciseList)
+    }
 
     return (
         <ScrollView style={styles.screen} showsVerticalScrollIndicator={false}>
