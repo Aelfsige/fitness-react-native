@@ -2,7 +2,7 @@ import { View, Text, ScrollView, Pressable } from 'react-native'
 import { useEffect, useState } from "react";
 import { supabase } from "../../database/supabase";
 import { useLocalSearchParams } from 'expo-router';
-import { Exercise, PlanExercise } from '../../utils/constants';
+import { Day, DAYS, Exercise, PlanExercise } from '../../utils/constants';
 import { getPlanExercises } from '../../utils/functions';
 import { styles, COLORS } from '../../components/Styles';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,6 +15,13 @@ const plan = () => {
 
   const [completedSets, setCompletedSets] = useState<Record<string, boolean>>({});
   const [restSecondsLeft, setRestSecondsLeft] = useState<number>(0);
+  const [selectedDay, setSelectedDay] = useState<number | null>(null) // null = all days
+
+  // Days that actually have exercises, in week order (1 = Sunday ... 7 = Saturday)
+  const availableDays = [...new Set(planExercises.map((ex) => ex.day))].sort((a, b) => a - b);
+ 
+  const filteredExercises =
+    selectedDay === null ? planExercises : planExercises.filter((ex) => ex.day === selectedDay);
 
   useEffect(() => {
     const init = async () => {
@@ -84,24 +91,53 @@ const plan = () => {
           Progress: {doneSets} / {totalSets} sets completed
         </Text>
 
-        {planExercises.map((exercise) => (
-          <View key={exercise.id} style={styles.card}>
-            <View style={styles.rowBetween}>
-              <Text style={styles.title}>{exercise.name}</Text>
-              <Text style={styles.muscleTag}>{exercise.primary_muscle_group}</Text>
+        {availableDays.length > 1 && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <View style={{ flexDirection: 'row', gap: 8, marginBottom: 16 }}>
+              {[null, ...availableDays].map((day) => {
+                const active = selectedDay === day;
+                const label = day === null ? 'All' : DAYS[day - 1];
+                return (
+                  <Pressable
+                    key={label}
+                    onPress={() => setSelectedDay(day)}
+                    style={[styles.chip, active && { backgroundColor: COLORS.primary, borderColor: COLORS.primary }]}
+                  >
+                    <Text style={{ color: active ? '#fff' : COLORS.textMuted, fontWeight: '700' }}>{label}</Text>
+                  </Pressable>
+                );
+              })}
             </View>
-            <Text style={[styles.subtitle, { marginBottom: 12 }]}>
-              Target: {exercise.sets} sets × {exercise.reps} • Rest {exercise.rest}s
-            </Text>
+          </ScrollView>
+        )}
+
+        {filteredExercises.map((ex) => (
+          <View key={ex.id} style={styles.card}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.title}>{ex.name}</Text>
+              <Text style={styles.muscleTag}>{ex.primary_muscle_group}</Text>
+            </View>
+            <View style={[styles.metaRow, { marginVertical: 4 }]}>
+                <Ionicons name='time' size={16} color={COLORS.textMuted} />
+                <Text style={styles.subtitle}>
+                    {ex.sets} sets x {ex.reps} reps • {ex.rest}s rest
+                </Text>
+            </View>
+            <View style={[styles.metaRow, { marginVertical: 4 }]}>
+                <Ionicons name='barbell' size={16} color={COLORS.textMuted} />
+                <Text style={styles.subtitle}>
+                    {ex.equipment}
+                </Text>
+            </View>
 
             <View style={styles.setsRow}>
-              {Array.from({ length: exercise.sets }).map((_, idx) => {
-                const key = `${exercise.id}-${idx}`;
+              {Array.from({ length: ex.sets }).map((_, idx) => {
+                const key = `${ex.id}-${idx}`;
                 const checked = !!completedSets[key];
                 return (
                   <Pressable
                     key={key}
-                    onPress={() => toggleSet(key, exercise.rest)}
+                    onPress={() => toggleSet(key, ex.rest)}
                     style={[styles.setPill, checked && styles.setPillDone]}
                   >
                     <Ionicons
