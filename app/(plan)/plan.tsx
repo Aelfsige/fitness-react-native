@@ -2,10 +2,11 @@ import { View, Text, ScrollView, Pressable } from 'react-native'
 import { useEffect, useState } from "react";
 import { supabase } from "../../database/supabase";
 import { useLocalSearchParams } from 'expo-router';
-import { Day, DAYS, Exercise, PlanExercise } from '../../utils/constants';
-import { getPlanExercises } from '../../utils/functions';
+import { Day, DAYS, Exercise, PlanExercise, Equipment } from '../../utils/constants';
+import { getEquipments, getPlanExercises } from '../../utils/functions';
 import { styles, COLORS } from '../../components/Styles';
 import { Ionicons } from '@expo/vector-icons';
+import { Dropdown } from 'react-native-element-dropdown';
 
 const plan = () => {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -16,6 +17,11 @@ const plan = () => {
   const [completedSets, setCompletedSets] = useState<Record<string, boolean>>({});
   const [restSecondsLeft, setRestSecondsLeft] = useState<number>(0);
   const [selectedDay, setSelectedDay] = useState<number | null>(null) // null = all days
+
+  const [equipments, setEquipments] = useState<Equipment[]>([])
+  // plan_exercises.id -> id of the equipment used instead of the planned one.
+  // No entry means "use the planned equipment". Read this when logging the workout.
+  const [substitutes, setSubstitutes] = useState<Record<number, number>>({})
 
   // Days that actually have exercises, in week order (1 = Sunday ... 7 = Saturday)
   const availableDays = [...new Set(planExercises.map((ex) => ex.day))].sort((a, b) => a - b);
@@ -43,6 +49,9 @@ const plan = () => {
         if (error) throw error
 
         setTitle(planTitle.title)
+
+      const { data: getEquipmentData } = await getEquipments()
+      if (getEquipmentData) setEquipments(getEquipmentData)
     }
 
     init()
@@ -64,6 +73,55 @@ const plan = () => {
       }
       return { ...prev, [key]: nextState };
     });
+  };
+
+  const chooseSubstitute = (planExerciseId: number, equipmentId: number) =>
+    setSubstitutes((prev) => ({ ...prev, [planExerciseId]: equipmentId }));
+ 
+  const usePlannedEquipment = (planExerciseId: number) =>
+    setSubstitutes((prev) => {
+      const { [planExerciseId]: _removed, ...rest } = prev;
+      return rest;
+    });
+ 
+  const renderEquipment = (exercise: Exercise) => {
+    const substitute = equipments.find((e) => e.id === substitutes[exercise.id]);
+ 
+    return (
+      <View style={{ marginBottom: 12 }}>
+        <View style={styles.metaRow}>
+          <Ionicons name="barbell" size={14} color={substitute ? COLORS.primary : COLORS.textMuted} />
+          <Text style={[styles.metaText, substitute && { color: COLORS.primary }]}>
+            {substitute ? `${substitute.name} instead of ${exercise.equipment}` : exercise.equipment}
+          </Text>
+        </View>
+ 
+        {equipments.length > 0 && (
+          <Dropdown
+            style={[styles.input, { marginTop: 8 }]}
+            selectedTextStyle={{ color: COLORS.text }}
+            placeholderStyle={{ color: COLORS.textMuted }}
+            data={equipments
+              .filter((e) => e.name !== exercise.name)
+              .map((e) => ({ label: e.name, value: e.id }))}
+            maxHeight={300}
+            labelField="label"
+            valueField="value"
+            placeholder="Substitute equipment"
+            value={substitute?.id ?? null}
+            onChange={(item) => chooseSubstitute(exercise.id, item.value)}
+          />
+        )}
+ 
+        {!!substitute && (
+          <Pressable onPress={() => usePlannedEquipment(exercise.id)}>
+            <Text style={{ color: COLORS.textMuted, textDecorationLine: 'underline' }}>
+              Use planned equipment
+            </Text>
+          </Pressable>
+        )}
+      </View>
+    );
   };
 
   const totalSets = planExercises.reduce((acc, ex) => acc + ex.sets, 0);
@@ -129,6 +187,8 @@ const plan = () => {
                     {ex.equipment}
                 </Text>
             </View>
+
+            {renderEquipment(ex)}
 
             <View style={styles.setsRow}>
               {Array.from({ length: ex.sets }).map((_, idx) => {
