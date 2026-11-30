@@ -3,8 +3,9 @@ import {
     Plan, PlanExercise,
     PlanRow, PlanExerciseRow, 
     SavedPlan, SavedPlanRow, 
-    Difficulty,
-    Category
+    Exercise,
+    NewPlan,
+    ExerciseRow
 } from "./constants";
 
 // Authentication
@@ -67,6 +68,7 @@ export const getPlans = async (): Promise<Plan[]> => {
         duration_weeks, 
         created_at, 
         category, 
+        is_public,
         users!inner( username )
     `)
     .eq('is_public', true)
@@ -77,15 +79,16 @@ export const getPlans = async (): Promise<Plan[]> => {
     return data.map(row => ({
         id: row.id,
         title: row.title,
+        creator: row.users.username,
         difficulty: row.difficulty,
         duration_weeks: row.duration_weeks,
+        is_public: row.is_public,
         created_at: row.created_at,
         category: row.category,
-        creator: row.users.username
     }))
 }
 
-export const getPlanExercises = async (planId?: number): Promise<PlanExercise[]> => {
+export const getPlanExercises = async (planId?: number): Promise<Exercise[]> => {
     let query = supabase
         .from('plan_exercises')
         .select(`
@@ -103,27 +106,27 @@ export const getPlanExercises = async (planId?: number): Promise<PlanExercise[]>
         query = query.eq('plan_id', planId)
     }
 
-    const { data, error } = await query.overrideTypes<PlanExerciseRow[], { merge: false }>()
+    const { data, error } = await query.overrideTypes<ExerciseRow[], { merge: false }>()
 
     if (error) throw error
 
     return data.map(row => ({
         id: row.id,
-        exercise_name: row.exercises.name,
+        name: row.exercises.name,
         primary_muscle_group: row.exercises.primary_muscle_group,
-        sets: row.sets,
-        reps: row.reps,
-        rest: row.rest,
-        day_of_week: row.day_of_week,
+        sets: Number.parseInt(row.sets),
+        reps: Number.parseInt(row.reps),
+        rest: Number.parseInt(row.rest),
+        day: Number.parseInt(row.day),
     }))
 }
 
 // Create
-export const createPlan = async (plan: Plan) => {
+export const createPlan = async (newPlan: NewPlan) => {
     return await supabase
         .from('plans')
         .insert([
-            plan
+            newPlan
         ])
 }
 

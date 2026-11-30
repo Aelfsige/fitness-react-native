@@ -13,15 +13,22 @@ export type Muscle = (typeof MUSCLES)[number]
 export type Category = (typeof CATEGORY)[number]
 export type Day = (typeof DAYS)[number]
 
+export type NewPlan = Omit<Plan, 'id' | 'created_at' | 'creator'> & {
+  creator_id: string
+}
+
+export type NewExercise = Omit<Exercise, 'primary_muscle_group'>
+
 // Interface
 export interface Plan {
   id: string,
   title: string,
+  creator: string
   difficulty: Difficulty,
   duration_weeks: number,
+  is_public: boolean,
   created_at: string,
   category: Category,
-  creator: string
 }
 
 export interface PlanRow {
@@ -29,6 +36,7 @@ export interface PlanRow {
   title: string,
   difficulty: Difficulty,
   duration_weeks: number,
+  is_public: boolean,
   created_at: string,
   category: Category,
   users: {
@@ -47,12 +55,13 @@ export interface PlanExerciseRow {
 
 export interface PlanExercise {
   id: string,
-  exercise_name: string
-  primary_muscle_group: string
+  plan_id: string,
+  exercise_id: string,
+  day_of_week: number
+  sort_order: number,
   sets: number
   reps: number,
   rest: number,
-  day_of_week: number
 }
 
 export interface User {
@@ -82,11 +91,21 @@ export interface SavedPlan {
   category: Category,
 }
 
-export interface Exercise {
-  id: string
-  name: string,
+export interface ExerciseRow {
+  id: string,
   sets: string,
   reps: string,
   rest: string,
-  day: string
+  day: string,
+  exercises: { name: string, primary_muscle_group: string, }
+}
+
+export interface Exercise {
+  id: string,
+  name: string,
+  primary_muscle_group: string,
+  sets: number,
+  reps: number,
+  rest: number,
+  day: number
 }

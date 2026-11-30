@@ -2,14 +2,14 @@ import { View, Text, ScrollView, Pressable } from 'react-native'
 import { useEffect, useState } from "react";
 import { supabase } from "../../database/supabase";
 import { useLocalSearchParams } from 'expo-router';
-import { PlanExercise } from '../../utils/constants';
+import { Exercise, PlanExercise } from '../../utils/constants';
 import { getPlanExercises } from '../../utils/functions';
 import { styles, COLORS } from '../../components/Styles';
 import { Ionicons } from '@expo/vector-icons';
 
 const plan = () => {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const [planExercises, setPlanExercises] = useState<PlanExercise[]>([])
+  const [planExercises, setPlanExercises] = useState<Exercise[]>([])
   const [title, setTitle] = useState('')
   const [message, setMessage] = useState('')
 
@@ -18,7 +18,7 @@ const plan = () => {
 
   useEffect(() => {
     const init = async () => {
-      const data: PlanExercise[] = await getPlanExercises(Number.parseInt(id))
+      const data: Exercise[] = await getPlanExercises(Number.parseInt(id))
 
       if (!data) {
         setMessage('Failed to retrieve data')
@@ -87,7 +87,7 @@ const plan = () => {
         {planExercises.map((exercise) => (
           <View key={exercise.id} style={styles.card}>
             <View style={styles.rowBetween}>
-              <Text style={styles.title}>{exercise.exercise_name}</Text>
+              <Text style={styles.title}>{exercise.name}</Text>
               <Text style={styles.muscleTag}>{exercise.primary_muscle_group}</Text>
             </View>
             <Text style={[styles.subtitle, { marginBottom: 12 }]}>
