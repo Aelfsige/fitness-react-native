@@ -216,6 +216,39 @@ export const getEquipments = async () => {
         .select('*')
 }
 
+// Adds a plan to the signed-in user's saved plans.
+// Needs UNIQUE (user_id, plan_id) on saved_plans: saving twice then fails with code 23505.
+export const savePlan = async (planId: number): Promise<ActionResult<number>> => {
+    if (!isPositiveInt(planId)) return fail('Invalid plan.')
+ 
+    const { userId } = await getAuthUser()
+ 
+    const { error } = await supabase
+        .from('saved_plans')
+        .insert({ user_id: userId, plan_id: planId })
+ 
+    if (error?.code === '23505') return fail('You already saved this plan.', error.code)
+    if (error) return failFrom(error)
+ 
+    return { data: planId, error: null }
+}
+
+export const unsavePlan = async (planId: number): Promise<ActionResult<number>> => {
+    if (!isPositiveInt(planId)) return fail('Invalid plan.')
+ 
+    const { userId } = await getAuthUser()
+ 
+    const { error, count } = await supabase
+        .from('saved_plans')
+        .delete({ count: 'exact' })
+        .eq('user_id', userId)
+        .eq('plan_id', planId)
+ 
+    if (error) return failFrom(error)
+ 
+    return { data: count ?? 0, error: null }
+}
+
 export const createPlan = async (newPlan: NewPlan): Promise<ActionResult<{ id: number }>> => {
     const invalid = validatePlan(newPlan)
     if (invalid) return fail(invalid)
