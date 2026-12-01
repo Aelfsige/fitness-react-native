@@ -60,7 +60,7 @@ const plans = () => {
             return (
               <Pressable 
                 key={plan.id}
-                onPress={() => router.push({ pathname: '/(plan)/plan', params: { id: plan.id } })} 
+                onPress={() => router.push({ pathname: '/(plan)/plan/[id]', params: { id: plan.id } })} 
                 style={styles.card} 
               >
                 <View style={styles.topRow}>
