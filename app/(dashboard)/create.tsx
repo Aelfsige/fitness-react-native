@@ -12,7 +12,6 @@ import {
 import { createPlanWithExercises, getEquipments, getExercises } from '../../utils/functions';
 
 import { Dropdown } from 'react-native-element-dropdown';
-import { supabase } from '../../database/supabase';
 
 const create = () => {
     const [isFocus, setIsFocus] = useState(false)
@@ -47,16 +46,16 @@ const create = () => {
 
     useEffect(() => {
         const init = async () => {
-            const { data: getExerciseData, error: getExercisesError } = await getExercises()
-            const { data: getEquipmentData, error: getEquipmentError } = await getEquipments()
+            const { data: exerciseData, error: getExercisesError } = await getExercises()
+            const { data: equipmentData, error: getEquipmentError } = await getEquipments()
             
                 
-            if (getExerciseData) {
-                setExercises(getExerciseData.map(d => ({ label: d.name, value: d.id })))
+            if (exerciseData) {
+                setExercises(exerciseData.map(d => ({ label: d.name, value: d.id })))
             }
 
-            if (getEquipmentData) {
-                setEquipments(getEquipmentData.map(d => ({ label: d.name, value: d.id })))
+            if (equipmentData) {
+                setEquipments(equipmentData.map(d => ({ label: d.name, value: d.id })))
             }
         }
 

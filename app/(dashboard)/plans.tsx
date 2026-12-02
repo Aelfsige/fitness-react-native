@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, router } from 'expo-router'
 import { styles, COLORS } from '../../components/Styles'
 import { Plan, Category, CATEGORY } from '../../utils/constants'
-import { getPlans } from '../../utils/functions'
+import { getPublicPlans } from '../../utils/functions'
 import { Ionicons } from '@expo/vector-icons'
 
 const plans = () => {
@@ -16,7 +16,7 @@ const plans = () => {
 
   useEffect(() => {
     const init = async () => {
-      const data = await getPlans()
+      const data = await getPublicPlans()
 
       if (!data) {
         setMessage('Failed to retrieve data')

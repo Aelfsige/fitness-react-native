@@ -19,7 +19,7 @@ const login = () => {
         //     return
         // }
 
-        const { data, error } = await signIn('johndoe@gmail.com', '12345678') // for testing
+        const { data, error } = await signIn('jane.doe@gmail.com', '12345678') // for testing
 
         if (error) {
             setMessage(error.message)
@@ -71,7 +71,7 @@ const login = () => {
                 <Text style={styles.subtitle}>No account yet? </Text>
                 <Link href="/register" style={{ color: COLORS.text, textDecorationLine: 'underline' }}>Register now</Link>
             </View>
-            {!!message && <Text>{message}</Text>}
+            {!!message && <Text style={{ color: COLORS.text }}>{message}</Text>}
         </View>
     )
 }

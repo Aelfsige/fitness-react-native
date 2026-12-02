@@ -2,7 +2,7 @@ import { View, Text, ScrollView, Pressable } from 'react-native'
 import { useEffect, useState } from "react";
 import { supabase } from "../../../database/supabase";
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Day, DAYS, Exercise, PlanExercise, Equipment } from '../../../utils/constants';
+import { Day, DAYS, PlanExercise, Equipment } from '../../../utils/constants';
 import { getAuthUser, getEquipments, getPlanExercises, savePlan, unsavePlan } from '../../../utils/functions';
 import { styles, COLORS } from '../../../components/Styles';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,7 +12,7 @@ const plan = () => {
     const { id } = useLocalSearchParams<{ id: string }>()
     const planId = Number.parseInt(id)
 
-    const [planExercises, setPlanExercises] = useState<Exercise[]>([])
+    const [planExercises, setPlanExercises] = useState<PlanExercise[]>([])
     const [title, setTitle] = useState('')
     const [message, setMessage] = useState('')
 
@@ -34,9 +34,9 @@ const plan = () => {
     const [isSaved, setIsSaved] = useState(false)
 
     // Days that actually have exercises, in week order (1 = Sunday ... 7 = Saturday)
-    const availableDays = [...new Set(planExercises.map((ex) => ex.day))].sort((a, b) => a - b);
+    const availableDays = [...new Set(planExercises.map((ex) => ex.day_of_week))].sort((a, b) => a - b);
 
-    const filteredExercises = selectedDay === null ? planExercises : planExercises.filter((ex) => ex.day === selectedDay);
+    const filteredExercises = selectedDay === null ? planExercises : planExercises.filter((ex) => ex.day_of_week === selectedDay);
 
     const totalSets = planExercises.reduce((acc, ex) => acc + ex.sets, 0);
     const doneSets = Object.values(completedSets).filter(Boolean).length;
@@ -78,7 +78,7 @@ const plan = () => {
         }
 
         const init = async () => {
-            const data: Exercise[] = await getPlanExercises(planId)
+            const data: PlanExercise[] = await getPlanExercises(planId)
 
             if (!data) {
                 setMessage('Failed to retrieve data')
@@ -164,7 +164,7 @@ const plan = () => {
         }
     }
  
-    const renderEquipment = (exercise: Exercise) => {
+    const renderEquipment = (exercise: PlanExercise) => {
         const substitute = equipments.find((e) => e.id === substitutes[exercise.id]);
     
         return (
@@ -182,7 +182,7 @@ const plan = () => {
                     selectedTextStyle={{ color: COLORS.text }}
                     placeholderStyle={{ color: COLORS.textMuted }}
                     data={equipments
-                    .filter((e) => e.name !== exercise.name)
+                    .filter((e) => e.name !== exercise.exercise)
                     .map((e) => ({ label: e.name, value: e.id }))}
                     maxHeight={300}
                     labelField="label"
@@ -268,13 +268,13 @@ const plan = () => {
                 {filteredExercises.map((ex) => (
                 <View key={ex.id} style={styles.card}>
                     <View style={styles.rowBetween}>
-                    <Text style={styles.title}>{ex.name}</Text>
+                    <Text style={styles.title}>{ex.exercise}</Text>
                     <Text style={styles.muscleTag}>{ex.primary_muscle_group}</Text>
                     </View>
                     <View style={[styles.metaRow, { marginVertical: 4 }]}>
                         <Ionicons name='time' size={16} color={COLORS.textMuted} />
                         <Text style={styles.subtitle}>
-                            {ex.sets} sets x {ex.reps} reps • {ex.rest}s rest
+                            {ex.sets} set/s x {ex.reps} reps • {ex.rest}s rest
                         </Text>
                     </View>
                     <View style={[styles.metaRow, { marginVertical: 4 }]}>
