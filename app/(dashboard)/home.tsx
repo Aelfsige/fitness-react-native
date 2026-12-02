@@ -2,34 +2,31 @@ import { ScrollView, StyleSheet, Text, View, Pressable } from 'react-native'
 import { useEffect, useState } from 'react'
 import { router } from 'expo-router'
 import { COLORS, styles } from '../../components/Styles'
-import { SavedPlan } from '../../utils/constants'
-import { getAuthUser, getSavedPlan, getUser } from '../../utils/functions'
+import { Plan } from '../../utils/constants'
+import { getPrivatePlan, getSavedPlan } from '../../utils/functions'
 import { Ionicons } from '@expo/vector-icons'
 
 const Home = () => {
-  const [savedPlans, setSavedPlans] = useState<SavedPlan[]>([])
-  const [username, setUsername] = useState('')
+  const [savedPlans, setSavedPlans] = useState<Plan[]>([])
+  const [privatePlans, setPrivatePlans] = useState<Plan[]>([])
   const [message, setMessage] = useState('')
+  const [selectedPlan, setSelectedPlan] = useState('Saved')
+
+  const filteredPlans =
+    selectedPlan === 'Saved' ? savedPlans : privatePlans
 
   useEffect(() => {
     const init = async () => {
-      const data = await getSavedPlan()
-      const { userId } = await getAuthUser()
-      const { data: user, error } = await getUser(userId)
+      const savedPlanList = await getSavedPlan()
+      const privatePlanList = await getPrivatePlan()
 
-      if (error) {
-        setMessage(error.message)
-        return
-      }
-
-      setUsername(user?.username)
-
-      if (!data) {
+      if (!savedPlanList || !privatePlanList) {
         setMessage('Failed to retrieve data')
         return
       }
 
-      setSavedPlans(data)
+      setSavedPlans(savedPlanList)
+      setPrivatePlans(privatePlanList)
     }
 
     init()
@@ -38,21 +35,38 @@ const Home = () => {
   return (
     <ScrollView style={styles.screen}>
       <View>
-        <Text style={styles.subtitle}>WELCOME BACK</Text>
-        <Text style={styles.display}>{username}</Text>
+        <Text style={styles.display}>Let's Do It!</Text>
       </View>
       <View style={styles.horizontalSpacer}></View>
       <View>
         <Text style={{ color: COLORS.textMuted }}>Recent Activity</Text>
         <Text>No activity yet.</Text>
 
-        <Text style={{ color: COLORS.textMuted }}>Saved Plans</Text>
-        {!!savedPlans && 
-              savedPlans.map(plan => {
+        <Text style={{ color: COLORS.textMuted }}>My Plans</Text>
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <View style={{ flexDirection: 'row', gap: 8, marginVertical: 8 }}>
+            {['Saved', 'Owned'].map((plan) => {
+              const active = selectedPlan === plan;
+              return (
+                <Pressable
+                  key={plan}
+                  onPress={() => setSelectedPlan(plan)}
+                  style={[styles.chip, active && { backgroundColor: COLORS.primary, borderColor: COLORS.primary }]}
+                >
+                  <Text style={{ color: active ? '#fff' : COLORS.textMuted, fontWeight: '700' }}>{plan}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </ScrollView>
+
+        {!!filteredPlans && 
+              filteredPlans.map(plan => {
                 return (
                   <Pressable 
-                    key={plan.planId}
-                    onPress={() => router.push({ pathname: '/(plan)/plan/[id]', params: { id: plan.planId } })} 
+                    key={plan.id}
+                    onPress={() => router.push({ pathname: '/(plan)/plan/[id]', params: { id: plan.id } })} 
                     style={styles.card} 
                   >
                     <View style={styles.topRow}>
