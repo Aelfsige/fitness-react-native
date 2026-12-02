@@ -1,8 +1,8 @@
 {
   "expo": {
     "scheme": "fitnessapp",
-    "name": "fitness-react-native",
-    "slug": "fitness-react-native",
+    "name": "PACE - Keep Up The Good Work",
+    "slug": "pace",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -23,7 +23,8 @@
     },
     "plugins": [
       "expo-router",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-font"
     ]
   }
 }
