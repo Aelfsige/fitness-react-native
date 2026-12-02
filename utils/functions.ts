@@ -4,15 +4,10 @@ import {
     ActionResult,
     CATEGORY,
     DIFFICULTY,
-    Equipment,
-    Exercise,
     NewPlan,
     NewPlanExercise,
     Plan,
-    PlanExerciseRow,
-    PlanRow,
-    SavedPlan,
-    SavedPlanRow,
+    PlanExercise,
 } from './constants'
 
 // ─────────────────────────────────────────────────────────────
@@ -105,92 +100,80 @@ export const getUser = async (userId: string) => {
 // ─────────────────────────────────────────────────────────────
 // Home
 // ─────────────────────────────────────────────────────────────
-export const getSavedPlan = async (): Promise<SavedPlan[]> => {
-    const { userId } = await getAuthUser()
-
+export const getSavedPlan = async (): Promise<Plan[]> => {
     const { data, error } = await supabase
-        .from('saved_plans')
-        .select(`
-            plans!inner (
-                id,
-                title,
-                difficulty,
-                duration_weeks,
-                created_at,
-                category,
-                users!creator_id ( username )
-            )
-        `)
-        .eq('user_id', userId)
-        .overrideTypes<SavedPlanRow[], { merge: false }>()
+        .from('vw_plans')
+        .select('*')
+        .eq('is_saved', true)
 
     if (error) throw error
 
-    return data.map(({ plans }) => ({
-        planId: plans.id,
-        creator: plans.users.username,
-        title: plans.title,
-        difficulty: plans.difficulty,
-        duration_weeks: plans.duration_weeks,
-        created_at: plans.created_at,
-        category: plans.category,
+    return data.map(row => ({
+        id: row.id,
+        creator: row.creator,
+        title: row.title,
+        difficulty: row.difficulty,
+        duration_weeks: row.duration_weeks,
+        created_at: row.created_at,
+        category: row.category
+    }))
+}
+
+export const getPrivatePlan = async (): Promise<Plan[]> => {
+    const { data, error } = await supabase
+        .from('vw_plans')
+        .select('*')
+        .eq('is_mine', true)
+    
+    if (error) throw error
+
+    return data.map(row => ({
+        id: row.id,
+        creator: row.creator,
+        title: row.title,
+        difficulty: row.difficulty,
+        duration_weeks: row.duration_weeks,
+        created_at: row.created_at,
+        category: row.category
     }))
 }
 
 // ─────────────────────────────────────────────────────────────
 // Plans
 // ─────────────────────────────────────────────────────────────
-export const getPlans = async (): Promise<Plan[]> => {
+export const getPublicPlans = async (): Promise<Plan[]> => {
     const { data, error } = await supabase
-        .from('plans')
-        .select(`
-            id,
-            title,
-            difficulty,
-            duration_weeks,
-            created_at,
-            category,
-            is_public,
-            users!inner ( username )
-        `)
+        .from('vw_plans')
+        .select('*')
         .eq('is_public', true)
-        .order('created_at', { ascending: false })
-        .overrideTypes<PlanRow[], { merge: false }>()
-
-    if (error) throw error
-
-    return data.map(({ users, ...plan }) => ({
-        ...plan,
-        creator: users.username,
-    }))
-}
-
-export const getPlanExercises = async (planId: number): Promise<Exercise[]> => {
-    if (!Number.isInteger(planId)) throw new Error('getPlanExercises: invalid plan id')
-
-    const { data, error } = await supabase
-        .from('plan_exercises')
-        .select(`
-            id,
-            sets,
-            reps,
-            rest,
-            day_of_week,
-            exercises!inner ( name, primary_muscle_group ),
-            equipments!inner ( name )
-        `)
-        .eq('plan_id', planId)
-        .order('day_of_week', { ascending: true })
-        .order('sort_order', { ascending: true })
-        .overrideTypes<PlanExerciseRow[], { merge: false }>()
+        .overrideTypes<Plan[], { merge: false }>()
 
     if (error) throw error
 
     return data.map(row => ({
         id: row.id,
-        name: row.exercises.name,
-        equipment: row.equipments.name,
-        primary_muscle_group: row.exercises.primary_muscle_group,
+        title: row.title,
+        creator: row.creator,
+        difficulty: row.difficulty,
+        duration_weeks: row.duration_weeks,
+        created_at: row.created_at,
+        category: row.category
+    }))
+}
+
+export const getPlanExercises = async (planId: number): Promise<PlanExercise[]> => {
+    if (!Number.isInteger(planId)) throw new Error('getPlanExercises: invalid plan id')
+
+    const { data, error } = await supabase
+        .rpc('get_plan_exercises', { p_plan_id: planId })
+
+    if (error) throw error
+
+    return data?.map((row: PlanExercise) => ({
+        id: row.id,
+        name: row.exercise,
+        equipment: row.equipment,
+        primary_muscle_group: row.primary_muscle_group,
         sets: row.sets,
         reps: row.reps,
         rest: row.rest,
