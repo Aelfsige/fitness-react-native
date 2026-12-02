@@ -1,4 +1,4 @@
-import { View, Text, Pressable, StyleSheet } from 'react-native'
+import { View, Text, Pressable, StyleSheet, Image } from 'react-native'
 import { styles, COLORS } from '../components/Styles'
 import { Link } from 'expo-router'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -12,7 +12,8 @@ export default function index() {
             />
             <View style={localStyles.bottom}>
                 <View style={styles.center}>
-                    <Text style={[styles.title, { fontWeight: 'bold'}]}>PACE</Text>
+                    <Image source={require('../assets/pace-horizontal-white.svg')} style={localStyles.logo}  />
+                    {/* <Text style={[styles.title, { fontWeight: 'bold'}]}>PACE</Text> */}
                     <Text style={localStyles.tagLine}>Keep up the</Text>
                     <Text style={[localStyles.tagLine, localStyles.tagLineColor]}>good work</Text>
                 </View>
@@ -44,5 +45,9 @@ const localStyles = StyleSheet.create({
         right: 0,
         top: 0,
         height: '100%'
+    },
+    logo: {
+        width: '40%',
+        height: 50
     }
 })
