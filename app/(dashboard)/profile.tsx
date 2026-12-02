@@ -2,18 +2,17 @@ import { StyleSheet, Text, View, Pressable } from 'react-native'
 import { useEffect, useState } from 'react'
 import { router } from 'expo-router'
 import { supabase } from '../../database/supabase'
-import { styles } from '../../components/Styles'
-import { getAuthUser, getUser } from '../../utils/functions'
-import { User } from '../../utils/constants'
+import { styles, COLORS } from '../../components/Styles'
+import { getAuthUser, getProfile } from '../../utils/functions'
+import { Profile } from '../../utils/constants'
 
 const profile = () => {
   const [email, setEmail] = useState('')
-  const [user, setUser] = useState<User>()
+  const [profile, setProfile] = useState<Profile>()
   const [message, setMessage] = useState('')
 
   useEffect(() => {
     const init = async () => {
-      // get user authenticated email and auth id
       const { userEmail, userId } = await getAuthUser()
 
       if (!userEmail || !userId) {
@@ -23,15 +22,14 @@ const profile = () => {
 
       setEmail(userEmail)
 
-      // get user profile
-      const { data, error } = await getUser(userId)
+      const { data, error } = await getProfile()
 
       if (error) {
         setMessage(error.message)
         return
       }
 
-      setUser(data)
+      if (data) setProfile(data)
     }
 
     init()
@@ -44,13 +42,20 @@ const profile = () => {
   }
 
   return (
-    <View style={styles.center}>
-      <Text style={styles.title}>{user?.username}</Text>
-      <Text>{email}</Text>
-      <Pressable style={styles.primaryButton} onPress={handleSignOut}>
-        <Text style={{ textAlign: 'center' }}>Sign out</Text>
-      </Pressable>
-      {message && <Text>{message}</Text>}
+    <View style={styles.screen}>
+      {!!profile && (
+        <>
+          <Text style={styles.title}>{profile.username}</Text>
+          <Text style={styles.subtitle}>{email}</Text>
+          <Text style={{ color: COLORS.text }}>{profile.height_cm} cm</Text>
+          <Text style={{ color: COLORS.text }}>{profile.weight_kg} kg</Text>
+          <Pressable style={styles.primaryButton} onPress={handleSignOut}>
+            <Text style={styles.primaryButtonText}>Sign out</Text>
+          </Pressable>
+          {message && <Text style={{ color: COLORS.text }}>{message}</Text>}
+        </>
+      )
+    }
     </View>
   )
 }
