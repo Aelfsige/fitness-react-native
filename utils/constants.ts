@@ -37,6 +37,13 @@ export interface User {
   created_at: string
 }
 
+export interface Profile {
+  username: string
+  height_cm: number
+  weight_kg: number
+  created_at: string
+}
+
 export interface PlanExercise {
   id: number
   exercise: string

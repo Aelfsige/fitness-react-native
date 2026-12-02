@@ -8,6 +8,7 @@ import {
     NewPlanExercise,
     Plan,
     PlanExercise,
+    Profile,
 } from './constants'
 
 // ─────────────────────────────────────────────────────────────
@@ -95,6 +96,13 @@ export const getUser = async (userId: string) => {
         .select('username, created_at')
         .eq('id', userId)
         .single()
+}
+
+export const getProfile = async () => {
+    return await supabase
+        .rpc('get_my_profile')
+        .single()
+        .overrideTypes<Profile, { merge: false }>()
 }
 
 // ─────────────────────────────────────────────────────────────
