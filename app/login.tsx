@@ -19,7 +19,7 @@ const login = () => {
         //     return
         // }
 
-        const { data, error } = await signIn('jane.doe@gmail.com', '12345678') // for testing
+        const { data, error } = await signIn(email, password) // for testing
 
         if (error) {
             setMessage(error.message)
