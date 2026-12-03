@@ -46,7 +46,7 @@ const profile = () => {
   const handleSignOut = async () => {
     const { error } = await supabase.auth.signOut()
     if (error) throw error
-    router.push('/')
+    router.push('/login')
   }
 
   return (
