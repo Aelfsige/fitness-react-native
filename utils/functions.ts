@@ -185,7 +185,7 @@ export const getPlanExercises = async (planId: number): Promise<PlanExercise[]> 
         sets: row.sets,
         reps: row.reps,
         rest: row.rest,
-        day: row.day_of_week,
+        day_of_week: row.day_of_week,
     }))
 }
 
