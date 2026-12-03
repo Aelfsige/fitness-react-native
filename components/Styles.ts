@@ -158,4 +158,15 @@ export const styles = StyleSheet.create({
         backgroundColor: COLORS.success,
         borderColor: COLORS.success,
     },
+    logoIcon: {
+        width: '100%',
+        height: 100
+    },
+    background: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        top: 0,
+        height: '100%'
+    },
 })
