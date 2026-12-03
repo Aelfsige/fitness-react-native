@@ -177,9 +177,9 @@ export const getPlanExercises = async (planId: number): Promise<PlanExercise[]> 
 
     if (error) throw error
 
-    return data?.map((row: PlanExercise) => ({
+    return data.map((row: PlanExercise) => ({
         id: row.id,
-        name: row.exercise,
+        exercise: row.exercise,
         equipment: row.equipment,
         primary_muscle_group: row.primary_muscle_group,
         sets: row.sets,

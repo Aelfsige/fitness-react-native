@@ -182,7 +182,7 @@ const plan = () => {
                     selectedTextStyle={{ color: COLORS.text }}
                     placeholderStyle={{ color: COLORS.textMuted }}
                     data={equipments
-                    .filter((e) => e.name !== exercise.exercise)
+                    .filter((e) => e.name !== exercise.equipment)
                     .map((e) => ({ label: e.name, value: e.id }))}
                     maxHeight={300}
                     labelField="label"

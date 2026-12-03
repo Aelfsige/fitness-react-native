@@ -28,8 +28,8 @@ const _layout = () => {
       <Tabs.Screen
         name="plans"
         options={{
-          title: 'Workouts',
-          tabBarIcon: ({ color, size, focused }) => <Ionicons name={focused ? 'barbell' : 'barbell-outline'} size={size} color={color?.toString()} />,
+          title: 'Plans',
+          tabBarIcon: ({ color, size, focused }) => <Ionicons name={focused ? 'list' : 'list-outline'} size={size} color={color?.toString()} />,
         }}
       />
       <Tabs.Screen

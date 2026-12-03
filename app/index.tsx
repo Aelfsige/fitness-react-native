@@ -23,7 +23,7 @@ export default function index() {
                     <View style={localStyles.bottom}>
                         <View style={styles.center}>
                             <Text style={localStyles.tagLine}>Keep up the</Text>
-                            <Text style={[localStyles.tagLine, localStyles.tagLineColor]}>good work</Text>
+                            <Text style={[localStyles.tagLine]}>good work</Text>
                         </View>
                         <Link href='/login' style={[styles.primaryButton, styles.primaryButtonText]}>Login</Link>
                         <Link href='/register' style={[styles.primaryButton, styles.primaryButtonText]}>Register</Link>
@@ -38,7 +38,7 @@ export default function index() {
                                 style={[styles.logoIcon, {resizeMode: 'contain'}]}
                             />
                             <Text style={localStyles.tagLine}>Keep up the</Text>
-                            <Text style={[localStyles.tagLine, localStyles.tagLineColor]}>good work</Text>
+                            <Text style={[localStyles.tagLine]}>good work</Text>
                         </View>
                     </View>
                     <View style={[webStyles.rightSide, webStyles.center]}>
@@ -99,9 +99,6 @@ const localStyles = StyleSheet.create({
         textAlign: 'center',
         textShadowColor: '#000',
         textShadowRadius: 10
-    },
-    tagLineColor: {
-        color: COLORS.primary,
     },
     logoWord: {
         width: 200,
