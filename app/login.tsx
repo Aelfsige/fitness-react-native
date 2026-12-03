@@ -1,11 +1,12 @@
-import { View, Text, TextInput, Pressable } from 'react-native'
+import { View, Text, TextInput, Pressable, Platform, StyleSheet, Image } from 'react-native'
 import { useEffect, useState } from 'react'
+import { LinearGradient } from 'expo-linear-gradient'
 import { Link, router } from 'expo-router'
 import { styles, COLORS } from '../components/Styles'
 import { supabase } from '../database/supabase'
 import { signIn } from '../utils/functions'
 
-const login = () => {
+const Login = () => {
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
     const [message, setMessage] = useState('')
@@ -13,13 +14,12 @@ const login = () => {
     const handleSubmit = async () => {
         setMessage('')
 
-        // Uncomment for the final results
-        // if (!email || !password) {
-        //     setMessage('Please fill up the missing fields.')
-        //     return
-        // }
+        if (!email || !password) {
+            setMessage('Please fill up the missing fields.')
+            return
+        }
 
-        const { data, error } = await signIn(email, password) // for testing
+        const { data, error } = await signIn(email, password)
 
         if (error) {
             setMessage(error.message)
@@ -34,46 +34,47 @@ const login = () => {
         }
     }
 
-    // for testing
-    useEffect(() => {
-        handleSubmit()
-    }, [])
-    // ---
-
     return (
         <View style={[styles.center, {backgroundColor: COLORS.bg}]}>
-            <Text style={styles.display}>Login</Text>
-            <View style={{ width: '100%', paddingBottom: 12 }}>
-                <Text style={styles.subtitle}>Email</Text>
-                <TextInput
-                    onChangeText={setEmail}
-                    value={email}
-                    placeholder='johndoe@email.com'
-                    placeholderTextColor={'#aaa'}
-                    style={styles.input}
-                    keyboardType='email-address'
-                    autoCapitalize='none'
-                />
+            <LinearGradient 
+                colors={[COLORS.primaryDark, '#000']}
+                style={styles.background}
+            />
+            <View style={styles.center}>
+                <Image source={require('../assets/pace-horizontal-white.svg')} style={[styles.logoIcon, {resizeMode: 'contain'}]} />
+                <Text style={styles.display}>Login</Text>
+                <View style={{ width: '100%', paddingBottom: 12 }}>
+                    <Text style={styles.subtitle}>Email</Text>
+                    <TextInput
+                        onChangeText={setEmail}
+                        value={email}
+                        placeholder='johndoe@email.com'
+                        placeholderTextColor={'#aaa'}
+                        style={styles.input}
+                        keyboardType='email-address'
+                        autoCapitalize='none'
+                    />
+                </View>
+                <View style={{ width: '100%' }}>
+                    <Text style={styles.subtitle}>Password</Text>
+                    <TextInput
+                        onChangeText={setPassword}
+                        value={password}
+                        style={styles.input}
+                        secureTextEntry={true}
+                    />
+                </View>
+                <Pressable style={styles.primaryButton} onPress={handleSubmit}>
+                    <Text style={{ textAlign: 'center', color: '#fff' }}>Submit</Text>
+                </Pressable>
+                <View  style={{ width: '100%', flexDirection: 'row' }}>
+                    <Text style={styles.subtitle}>No account yet? </Text>
+                    <Link href="/register" style={{ color: COLORS.text, textDecorationLine: 'underline' }}>Register now</Link>
+                </View>
+                {!!message && <Text style={{ color: COLORS.text }}>{message}</Text>}
             </View>
-            <View style={{ width: '100%' }}>
-                <Text style={styles.subtitle}>Password</Text>
-                <TextInput
-                    onChangeText={setPassword}
-                    value={password}
-                    style={styles.input}
-                    secureTextEntry={true}
-                />
-            </View>
-            <Pressable style={styles.primaryButton} onPress={handleSubmit}>
-                <Text style={{ textAlign: 'center', color: '#fff' }}>Submit</Text>
-            </Pressable>
-            <View  style={{ width: '100%', flexDirection: 'row' }}>
-                <Text style={styles.subtitle}>No account yet? </Text>
-                <Link href="/register" style={{ color: COLORS.text, textDecorationLine: 'underline' }}>Register now</Link>
-            </View>
-            {!!message && <Text style={{ color: COLORS.text }}>{message}</Text>}
         </View>
     )
 }
 
-export default login
+export default Login
